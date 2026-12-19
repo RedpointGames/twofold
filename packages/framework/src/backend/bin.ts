@@ -68,7 +68,7 @@ async function generateHttps() {
     });
     const cert = await createCert({
       ca: { key: ca.key, cert: ca.cert },
-      domains: ["127.0.0.1", "localhost"],
+      domains: ["127.0.0.1", "localhost", "host.docker.internal"],
       validity: 3650,
     });
     httpsCert = {
