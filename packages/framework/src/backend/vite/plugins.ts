@@ -54,11 +54,11 @@ function createVirtualPlugin(
     },
     load: {
       filter: { id: exactRegex(resolvedId) },
-      async handler(id) {
+      async handler(id, options) {
         if (id === resolvedId) {
           const loadFunc =
             typeof impl.load === "function" ? impl.load : impl.load.handler;
-          return await loadFunc.bind(this)(id);
+          return await loadFunc.bind(this)(id, options);
         }
       },
     },
