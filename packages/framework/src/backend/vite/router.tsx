@@ -229,6 +229,7 @@ export class ApplicationRuntime {
         build:
           process.env.NODE_ENV === "production" ? "production" : "development",
         canReload: process.env.NODE_ENV === "development",
+        responseStarted: false,
         cookies: {
           all: () => {
             return ctx.cookie;
@@ -238,6 +239,12 @@ export class ApplicationRuntime {
               ...defaultCookieOptions,
               ...options,
             };
+
+            if (getStore().responseStarted) {
+              throw new Error(
+                "Can't set cookies; response has already started. This can be caused by awaiting a value in a server component.",
+              );
+            }
 
             ctx.setCookie(name, value, cookieOptions);
           },
@@ -249,6 +256,12 @@ export class ApplicationRuntime {
               ...defaultCookieOptions,
               ...options,
             };
+
+            if (getStore().responseStarted) {
+              throw new Error(
+                "Can't set cookies; response has already started. This can be caused by awaiting a value in a server component.",
+              );
+            }
 
             ctx.deleteCookie(name, cookieOptions);
           },
@@ -421,11 +434,13 @@ export class ApplicationRuntime {
       // If we have a direct response from the page (for a redirect),
       // return that immediately.
       if (rscStreamOrResponse instanceof Response) {
+        store.responseStarted = true;
         return rscStreamOrResponse;
       }
 
       // Return stream directly if RSC stream requested.
       if (renderRequest.isRsc) {
+        store.responseStarted = true;
         return new Response(rscStreamOrResponse?.stream, {
           status: actionResult?.actionStatus ?? rscStreamOrResponse?.status,
           headers: {
@@ -460,6 +475,7 @@ export class ApplicationRuntime {
           telemetryTraceMetaHeaders,
         },
       );
+      store.responseStarted = true;
       return new Response(ssrStream, {
         status: rscStreamOrResponse?.status,
         headers: {
