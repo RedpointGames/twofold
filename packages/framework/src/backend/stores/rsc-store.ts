@@ -12,6 +12,7 @@ export type Store = {
   reqId: number;
   build: "development" | "production";
   canReload: boolean;
+  responseStarted: boolean;
   cookies: {
     all: () => Record<string, string | undefined>;
     get: (key: string) => string | undefined;
