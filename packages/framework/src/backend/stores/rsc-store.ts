@@ -27,6 +27,8 @@ export type Store = {
   encryption: {
     encrypt(value: any): Promise<string>;
     decrypt(value: string): Promise<any>;
+    encryptBinary(value: Uint8Array<ArrayBufferLike>): Promise<string>;
+    decryptBinary(value: string): Promise<Uint8Array<ArrayBufferLike>>;
   };
   flash: {
     add(message: JSONValue): void;
