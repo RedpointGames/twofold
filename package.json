@@ -3,7 +3,8 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "compile": "pnpm run -r compile"
+    "compile": "pnpm run -r compile",
+    "dev": "cd packages/framework && pnpm lint && pnpm compile && cd ../../examples/kitchen-sink && pnpm dev -h"
   },
   "keywords": [],
   "author": "Ryan Toronto",

@@ -92,13 +92,56 @@ async function decode(value: any) {
 }
 
 export async function encrypt(value: any, key: string) {
-  let encoded = await encode(value);
-  let encrypted = await encryptString(encoded, key);
+  const encoded = await encode(value);
+  const encrypted = await encryptString(encoded, key);
   return encrypted;
 }
 
-export async function decrypt(value: string, key: string) {
-  let decrypted = await decryptString(value, key);
-  let decoded = await decode(decrypted);
+export async function decrypt(value: string, key: string): Promise<any> {
+  const decrypted = await decryptString(value, key);
+  const decoded = await decode(decrypted);
   return decoded;
+}
+
+export async function encryptBinary(
+  value: Uint8Array<ArrayBufferLike>,
+  password: string,
+): Promise<string> {
+  let iv = webcrypto.getRandomValues(new Uint8Array(ivByteSize));
+  let key = await deriveKeyFromString(password);
+
+  let encrypted = await subtle.encrypt(
+    {
+      name: algorithm,
+      iv: iv,
+    },
+    key,
+    value.buffer as ArrayBuffer,
+  );
+
+  let ivText = Buffer.from(iv).toString(format);
+  let cipherText = Buffer.from(encrypted).toString(format);
+
+  return `${ivText}:${cipherText}`;
+}
+
+export async function decryptBinary(
+  encrypted: string,
+  password: string,
+): Promise<Uint8Array<ArrayBufferLike>> {
+  let [iv, cipherText] = encrypted.split(":");
+  invariant(iv, "Invalid encrypted text");
+  invariant(cipherText, "Invalid encrypted text");
+  let key = await deriveKeyFromString(password);
+
+  let decrypted = await subtle.decrypt(
+    {
+      name: algorithm,
+      iv: Buffer.from(iv, format),
+    },
+    key,
+    Buffer.from(cipherText, format),
+  );
+
+  return new Uint8Array(decrypted);
 }

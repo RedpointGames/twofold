@@ -20,7 +20,12 @@ import { getStore, runStore, type Store } from "../stores/rsc-store.js";
 import type { SerializeOptions } from "cookie";
 import { createRouter, Router, RouterContext } from "@hattip/router";
 import { cookie } from "@hattip/cookie";
-import { decrypt, encrypt } from "../encryption.js";
+import {
+  decrypt,
+  decryptBinary,
+  encrypt,
+  encryptBinary,
+} from "../encryption.js";
 import { randomBytes } from "node:crypto";
 import type { AdapterRequestContext, HattipHandler } from "@hattip/core";
 import { ErrorTemplate } from "../build/rsc/error-template.js";
@@ -287,6 +292,26 @@ export class ApplicationRuntime {
             }
 
             return await decrypt(value, key);
+          },
+          encryptBinary: async (value) => {
+            const key = await serverTelemetry.getSecretKey();
+            if (typeof key !== "string") {
+              throw new Error(
+                "serverTelemetry.getSecretKey() did not return a string value (is TWOFOLD_SECRET_KEY set?)",
+              );
+            }
+
+            return await encryptBinary(value, key);
+          },
+          decryptBinary: async (value) => {
+            const key = await serverTelemetry.getSecretKey();
+            if (typeof key !== "string") {
+              throw new Error(
+                "serverTelemetry.getSecretKey() did not return a string value (is TWOFOLD_SECRET_KEY set?)",
+              );
+            }
+
+            return await decryptBinary(value, key);
           },
         },
         flash: {
