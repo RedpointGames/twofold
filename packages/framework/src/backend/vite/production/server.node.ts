@@ -55,7 +55,6 @@ program
       const files = walk(httpsTrustedClientCertsPath);
       for (const relativePath of files.keys()) {
         const path = join(httpsTrustedClientCertsPath, relativePath);
-        console.log(path);
         if (basename(path) === "tls.crt") {
           const fingerprint = new X509Certificate(readFileSync(path))
             .fingerprint;
