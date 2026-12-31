@@ -427,6 +427,22 @@ function getEnvironment(target: Target, isBuild: boolean) {
   }
 }
 
+// see https://github.com/vitejs/vite-plugin-react/issues/1673#issuecomment-8018695543
+function twofoldSplitServerAuthExportsForRscPlugin(): Plugin {
+  return {
+    name: "twofold:use-server-auth-export",
+    enforce: "pre",
+    transform(code) {
+      if (!/^\s*['"]use server['"]/.test(code)) return;
+      if (!/^export const auth\b/m.test(code)) return;
+      return (
+        code.replace(/^export const auth\b/m, "const auth") +
+        "\nexport { auth };\n"
+      );
+    },
+  };
+}
+
 export function withTwofold(
   config: InlineConfig,
   isBuild: boolean,
@@ -452,6 +468,7 @@ export function withTwofold(
       environments: getEnvironment(target, isBuild),
       plugins: [
         tailwindcss(),
+        twofoldSplitServerAuthExportsForRscPlugin(),
         rsc({
           clientChunks(meta) {
             // use normalizedId to see if this sits underneath app/pages/
