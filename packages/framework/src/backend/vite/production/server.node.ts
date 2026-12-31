@@ -14,6 +14,8 @@ import { X509Certificate } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { extractClientCertificate } from "client-certificate-auth/extractor";
 import { basename, join } from "node:path";
+import { env } from "node:process";
+import { SecureVersion } from "node:tls";
 
 let program = new Command();
 
@@ -117,16 +119,24 @@ program
       httpsCertPath !== undefined &&
       httpsKeyPath !== undefined
     ) {
-      server = https.createServer(
-        {
-          ca: readFileSync(httpsCaPath),
-          cert: readFileSync(httpsCertPath),
-          key: readFileSync(httpsKeyPath),
-          requestCert: httpsTrustedClientCertsPath !== undefined,
-          rejectUnauthorized: httpsTrustedClientCertsPath !== undefined,
-        },
-        middleware,
-      );
+      const httpsOptions: https.ServerOptions = {
+        ca: readFileSync(httpsCaPath),
+        cert: readFileSync(httpsCertPath),
+        key: readFileSync(httpsKeyPath),
+        requestCert: httpsTrustedClientCertsPath !== undefined,
+        rejectUnauthorized: httpsTrustedClientCertsPath !== undefined,
+      };
+      if (env.TWOFOLD_HTTPS_TLS_MIN_VERSION !== undefined) {
+        httpsOptions.minVersion =
+          env.TWOFOLD_HTTPS_TLS_MIN_VERSION as SecureVersion;
+      }
+      if (env.TWOFOLD_HTTPS_TLS_CIPHERS !== undefined) {
+        httpsOptions.ciphers = env.TWOFOLD_HTTPS_TLS_CIPHERS;
+      }
+      if (env.TWOFOLD_HTTPS_TLS_ECDH_CURVE !== undefined) {
+        httpsOptions.ecdhCurve = env.TWOFOLD_HTTPS_TLS_ECDH_CURVE;
+      }
+      server = https.createServer(httpsOptions, middleware);
       serverIsHttps = true;
     } else {
       server = http.createServer({}, middleware);
