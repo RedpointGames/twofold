@@ -290,6 +290,9 @@ importers:
       chokidar:
         specifier: ^6.0.1
         version: 6.0.1
+      client-certificate-auth:
+        specifier: ^2.3.0
+        version: 2.3.0
       client-only:
         specifier: ^0.0.1
         version: 0.0.1
@@ -2728,6 +2731,10 @@ packages:
   chrome-trace-event@1.0.4:
     resolution: {integrity: sha512-rNjApaLzuwaOTjCiT8lSDdGN1APCiqkChLMJxJPWLunPAt5fy8xgU9/jNOchV84wfIxrA0lRQB7oCT8jrn/wrQ==}
     engines: {node: '>=6.0'}
+
+  client-certificate-auth@2.3.0:
+    resolution: {integrity: sha512-vejBz6ZGnj1aczcjGuml+u///YK3aWAYPeEJOeo54rd8v/M/qZtBwGSFum+qk/a6nYwcD3/n+kku5MC0Ne9iXw==}
+    engines: {node: '>= 20'}
 
   client-only@0.0.1:
     resolution: {integrity: sha512-IV3Ou0jSMzZrd3pZ48nLkT9DA7Ag1pnPzaiQhpW7c3RbcqqzvzzVu+L8gfqMp/8IM2MQtSiqaCxrrcfu8I8rMA==}
@@ -7123,6 +7130,8 @@ snapshots:
       readdirp: 5.1.1
 
   chrome-trace-event@1.0.4: {}
+
+  client-certificate-auth@2.3.0: {}
 
   client-only@0.0.1: {}
 

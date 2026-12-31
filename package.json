@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "compile": "pnpm run -r compile",
-    "dev": "cd packages/framework && pnpm lint && pnpm compile && cd ../../examples/kitchen-sink && pnpm dev -h"
+    "dev": "cd packages/framework && pnpm lint && pnpm compile && cd ../../examples/kitchen-sink && pnpm dev -h",
+    "dev-built": "cd packages/framework && pnpm lint && pnpm compile && cd ../../examples/kitchen-sink && pnpm build && node .twofold/index.js"
   },
   "keywords": [],
   "author": "Ryan Toronto",
