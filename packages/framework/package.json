@@ -129,6 +129,7 @@
     "@vitejs/plugin-rsc": "0.5.26",
     "babel-plugin-react-compiler": "^1.0.0",
     "chokidar": "^6.0.1",
+    "client-certificate-auth": "^2.3.0",
     "client-only": "^0.0.1",
     "commander": "^15.1.0",
     "deepmerge": "^4.3.1",

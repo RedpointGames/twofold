@@ -1,5 +1,5 @@
 import {
-  createServer,
+  createMiddleware,
   type NodePlatformInfo,
 } from "@hattip/adapter-node/native-fetch";
 import { Command } from "commander";
@@ -8,6 +8,12 @@ import { createRouter } from "@hattip/router";
 import { walk } from "@hattip/walk";
 import { createStaticMiddleware } from "@hattip/static";
 import { createFileReader } from "@hattip/static/fs";
+import https from "node:https";
+import http from "node:http";
+import { X509Certificate } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { extractClientCertificate } from "client-certificate-auth/extractor";
+import { basename, join } from "node:path";
 
 let program = new Command();
 
@@ -15,14 +21,73 @@ program
   .name("twofold-server")
   .description("Built Twofold app")
   .option("-p, --port <number>", "Port to run the server on", "3000")
+  .option("--https-key-path <path>", "The path to the server private key.")
+  .option("--https-cert-path <path>", "The path to the server certificate.")
+  .option("--https-ca-path <path>", "The path to the certificate authority.")
+  .option(
+    "--https-trusted-client-certs-path <path>",
+    "The path which will be searched for 'tls.crt' files representing client certificates that should be allowed to connect to this server for mutual TLS.",
+  )
   .action(async (options) => {
     process.env.NODE_ENV = "production";
     const port = parseInt(options.port, 10) || 3000;
+    const httpsKeyPath: string | undefined = options.httpsKeyPath;
+    const httpsCertPath: string | undefined = options.httpsCertPath;
+    const httpsCaPath: string | undefined = options.httpsCaPath;
+    const httpsTrustedClientCertsPath: string | undefined =
+      options.httpsTrustedClientCertsPath;
 
     const applicationRouter = (await import("../entrypoint/entry.server"))
       .default;
 
     const router = createRouter<NodePlatformInfo>();
+
+    // If client certificates are enabled, scan for certificates and then add middleware to enforce.
+    if (
+      httpsCaPath !== undefined &&
+      httpsCertPath !== undefined &&
+      httpsKeyPath !== undefined &&
+      httpsTrustedClientCertsPath !== undefined
+    ) {
+      const allowedFingerprints = new Set<string>();
+      const files = walk(httpsTrustedClientCertsPath);
+      for (const relativePath of files.keys()) {
+        const path = join(httpsTrustedClientCertsPath, relativePath);
+        console.log(path);
+        if (basename(path) === "tls.crt") {
+          const fingerprint = new X509Certificate(readFileSync(path))
+            .fingerprint;
+          console.log(
+            `Mutual TLS: Discovered allowed client certificate at '${path}' with fingerprint '${fingerprint}'.`,
+          );
+          allowedFingerprints.add(fingerprint);
+        }
+      }
+      router.use(async (ctx) => {
+        let allowed = false;
+        const clientCertificate = extractClientCertificate(
+          ctx.platform.request as any,
+        );
+        if (!clientCertificate.success) {
+          console.error(
+            `Mutual TLS: Missing client certificate on incoming request.`,
+          );
+        } else if (
+          !allowedFingerprints.has(clientCertificate.certificate.fingerprint)
+        ) {
+          console.error(
+            `Mutual TLS: Fingerprint of incoming client certificate '${clientCertificate.certificate.fingerprint}' does not match any allowed fingerprint.`,
+          );
+        } else {
+          allowed = true;
+        }
+        if (!allowed) {
+          return new Response("Incorrect or missing client certificate", {
+            status: 403,
+          });
+        }
+      });
+    }
 
     // Register early middleware to guard static files.
     applicationRouter.registerMiddlewareToRouter(router);
@@ -42,7 +107,30 @@ program
     });
 
     const handler = router.buildHandler();
-    const server = createServer(handler, {});
+    const middleware = createMiddleware(handler, {});
+
+    // Create the HTTP or HTTPS server.
+    let server: https.Server | http.Server;
+    let serverIsHttps = false;
+    if (
+      httpsCaPath !== undefined &&
+      httpsCertPath !== undefined &&
+      httpsKeyPath !== undefined
+    ) {
+      server = https.createServer(
+        {
+          ca: readFileSync(httpsCaPath),
+          cert: readFileSync(httpsCertPath),
+          key: readFileSync(httpsKeyPath),
+          requestCert: httpsTrustedClientCertsPath !== undefined,
+          rejectUnauthorized: httpsTrustedClientCertsPath !== undefined,
+        },
+        middleware,
+      );
+      serverIsHttps = true;
+    } else {
+      server = http.createServer({}, middleware);
+    }
 
     // Track sockets for graceful shutdown.
     const activeSockets = new Map<Socket, number>();
@@ -66,11 +154,13 @@ program
 
     // Start the server.
     await new Promise<void>((resolve) => {
-      server.listen(3000, "0.0.0.0", () => {
+      server.listen(port, "0.0.0.0", () => {
         resolve();
       });
     });
-    console.log(`Production server started on 0.0.0.0:${port}.`);
+    console.log(
+      `Production server started on 0.0.0.0:${port}${serverIsHttps ? " (HTTPS)" : ""}.`,
+    );
 
     // Wait for Ctrl-C.
     await new Promise<void>((resolve) => {
