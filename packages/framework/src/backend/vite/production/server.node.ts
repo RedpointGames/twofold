@@ -119,9 +119,6 @@ export class HttpsConfig {
         subject: "never",
       });
       if (matchedSubject !== undefined) {
-        console.error(
-          `Mutual TLS: Client certificate matched authorized hostname '${matchedSubject}'`,
-        );
         return true;
       }
     }
